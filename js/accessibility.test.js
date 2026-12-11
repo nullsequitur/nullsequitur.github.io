@@ -98,13 +98,16 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             });
         });
 
-        test('footer includes copyright, name, nullsequitur link, and GitHub link', () => {
+        test('footer includes copyright, name, nullsequitur link, Blog link, and GitHub link', () => {
             const footer = doc.querySelector('footer');
             expect(footer).not.toBeNull();
-            expect(footer.textContent).toContain('© 2026 · Lampros Trifyllis · nullsequitur · GitHub');
+            expect(footer.textContent).toContain('© 2026 · Lampros Trifyllis · nullsequitur · Blog · GitHub');
             const nsLink = footer.querySelector('a[href="https://nullsequitur.com"]');
             expect(nsLink).not.toBeNull();
             expect(nsLink.textContent).toBe('nullsequitur');
+            const blogLink = footer.querySelector('a[href="https://blog.nullsequitur.com"]');
+            expect(blogLink).not.toBeNull();
+            expect(blogLink.textContent).toBe('Blog');
             const ghLink = footer.querySelector('a[href="https://github.com/nullsequitur"]');
             expect(ghLink).not.toBeNull();
             expect(ghLink.textContent).toBe('GitHub');
