@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="583 55 1200 1200">
+  <rect x="603" y="75" width="1160" height="1160" rx="240" fill="#1e1e2e" stroke="#313244" stroke-width="40"/>
+  <g fill="#89dceb">
+    <path fill-rule="evenodd" d="M 946.5 394.5 A 242 260 0 1 0 946.5 914.5 A 242 260 0 1 0 946.5 394.5 Z M 946.5 478.5 A 142 176 0 1 1 946.5 830.5 A 142 176 0 1 1 946.5 478.5 Z"/>
+    <line x1="726" y1="916" x2="1162" y2="393" stroke="#89dceb" stroke-width="55" stroke-linecap="butt"/>
+  </g>
+  <polygon fill="#a6adc8" points="1281,444 1661,609 1661,701 1281,865 1281,770 1530,655 1281,540"/>
+</svg>

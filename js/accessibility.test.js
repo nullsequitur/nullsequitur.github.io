@@ -60,19 +60,26 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             expect(ogUrl.getAttribute('content')).toBe('https://nullsequitur.com');
         });
 
-        test('has inline SVG favicon data URI', () => {
+        test('has dedicated high-contrast SVG favicon file', () => {
             const favicon = doc.querySelector('link[rel="icon"]');
             expect(favicon).not.toBeNull();
-            expect(favicon.getAttribute('href')).toContain('data:image/svg+xml');
-            expect(favicon.getAttribute('href')).toContain('∅');
+            expect(favicon.getAttribute('type')).toBe('image/svg+xml');
+            expect(favicon.getAttribute('href')).toBe('favicon.svg');
+
+            const faviconPath = path.resolve(__dirname, '../favicon.svg');
+            expect(fs.existsSync(faviconPath)).toBe(true);
+            const faviconSvg = fs.readFileSync(faviconPath, 'utf8');
+            expect(faviconSvg).toContain('#1e1e2e');
+            expect(faviconSvg).toContain('#89dceb');
+            expect(faviconSvg).toContain('#a6adc8');
         });
     });
 
     describe('Accessibility Attributes & Markup', () => {
-        test('has skip-to-content link right after body', () => {
+        test('has skip-to-content link right after body pointing to terminal-block', () => {
             const firstChild = doc.body.firstElementChild;
             expect(firstChild.classList.contains('skip-link')).toBe(true);
-            expect(firstChild.getAttribute('href')).toBe('#home-section');
+            expect(firstChild.getAttribute('href')).toBe('#terminal-block');
             expect(firstChild.textContent.trim()).toBe('Skip to main content');
         });
 
@@ -98,19 +105,45 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             });
         });
 
-        test('footer includes copyright, name, nullsequitur link, Blog link, and GitHub link', () => {
+        test('theme toggle uses inline Sun/Moon SVGs with Light / Dark label instead of emoji', () => {
+            const toggle = doc.querySelector('#theme-toggle');
+            expect(toggle).not.toBeNull();
+            expect(toggle.getAttribute('aria-label')).toBe('Light / Dark');
+            expect(toggle.textContent).not.toContain('🌓');
+            expect(toggle.querySelector('svg.icon-sun')).not.toBeNull();
+            expect(toggle.querySelector('svg.icon-moon')).not.toBeNull();
+        });
+
+        test('navbar dropdown triggers have aria-haspopup and aria-expanded', () => {
+            const triggers = doc.querySelectorAll('#brand-trigger, #terminal-trigger, #sections-trigger, #settings-trigger');
+            expect(triggers.length).toBe(4);
+            triggers.forEach(trigger => {
+                expect(trigger.getAttribute('aria-haspopup')).toBe('true');
+                expect(trigger.getAttribute('aria-expanded')).toBe('false');
+            });
+        });
+
+        test('home view has no hub cards grid below the terminal', () => {
+            expect(doc.querySelector('#home-section')).toBeNull();
+            expect(doc.querySelector('.grid')).toBeNull();
+            expect(doc.querySelector('.card')).toBeNull();
+        });
+
+        test('blog under-construction modal has proper dialog ARIA attributes', () => {
+            const modal = doc.querySelector('#blog-modal');
+            expect(modal).not.toBeNull();
+            expect(modal.getAttribute('role')).toBe('dialog');
+            expect(modal.getAttribute('aria-modal')).toBe('true');
+            expect(modal.getAttribute('aria-labelledby')).toBe('blog-modal-title');
+            expect(modal.hasAttribute('hidden')).toBe(true);
+            expect(modal.textContent).toContain('blog.nullsequitur.com');
+        });
+
+        test('footer displays minimal muted plain text with no colored links', () => {
             const footer = doc.querySelector('footer');
             expect(footer).not.toBeNull();
-            expect(footer.textContent).toContain('© 2026 · Lampros Trifyllis · nullsequitur · Blog · GitHub');
-            const nsLink = footer.querySelector('a[href="https://nullsequitur.com"]');
-            expect(nsLink).not.toBeNull();
-            expect(nsLink.textContent).toBe('nullsequitur');
-            const blogLink = footer.querySelector('a[href="https://blog.nullsequitur.com"]');
-            expect(blogLink).not.toBeNull();
-            expect(blogLink.textContent).toBe('Blog');
-            const ghLink = footer.querySelector('a[href="https://github.com/nullsequitur"]');
-            expect(ghLink).not.toBeNull();
-            expect(ghLink.textContent).toBe('GitHub');
+            expect(footer.textContent.trim()).toBe('© 2026 · Lampros Trifyllis · nullsequitur');
+            expect(footer.querySelectorAll('a').length).toBe(0);
         });
     });
 
@@ -122,6 +155,16 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
 
         test('css includes :focus-visible rules for keyboard navigation', () => {
             expect(cssContent).toMatch(/:focus-visible\s*\{[^}]*outline:/);
+        });
+
+        test('css lights up terminal glow only on keyboard focus, not hover', () => {
+            expect(cssContent).not.toMatch(/\.terminal-block:hover\s*\{/);
+            expect(cssContent).toMatch(/#terminal-block\.is-focused/);
+            expect(cssContent).toMatch(/#terminal-block:focus-within/);
+        });
+
+        test('css includes @media (hover: hover) and (pointer: fine) for desktop hover dropdowns', () => {
+            expect(cssContent).toMatch(/@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/);
         });
 
         test('css includes @media (prefers-reduced-motion: reduce) disabling animations and scanlines', () => {

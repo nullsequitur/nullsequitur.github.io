@@ -32,8 +32,9 @@ describe('Terminal Module', () => {
         expect(promptPath.textContent).toBe('~');
     });
 
-    test('focus and blur on terminalInput update activeCursor without throwing ReferenceError', () => {
+    test('focus and blur on terminalInput update activeCursor and toggle .is-focused on terminal-block', () => {
         initTerminal();
+        const terminalBlock = document.getElementById('terminal-block');
         const terminalInput = document.getElementById('terminal-input');
         const activeCursor = document.getElementById('active-cursor');
 
@@ -41,11 +42,13 @@ describe('Terminal Module', () => {
             terminalInput.dispatchEvent(new Event('focus'));
         }).not.toThrow();
         expect(activeCursor.textContent).toBe('█');
+        expect(terminalBlock.classList.contains('is-focused')).toBe(true);
 
         expect(() => {
             terminalInput.dispatchEvent(new Event('blur'));
         }).not.toThrow();
         expect(activeCursor.textContent).toBe('▯');
         expect(activeCursor.classList.contains('cursor-empty')).toBe(true);
+        expect(terminalBlock.classList.contains('is-focused')).toBe(false);
     });
 });

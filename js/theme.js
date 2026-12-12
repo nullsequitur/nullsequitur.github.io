@@ -1,3 +1,5 @@
+import { Store } from './store.js';
+
 export function getSavedTheme() {
     return localStorage.getItem('theme');
 }
@@ -24,6 +26,10 @@ export function setTheme(theme) {
     if (validThemes.includes(theme)) {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('theme', theme);
+        Store.currentTheme = theme;
+        if (typeof document !== 'undefined') {
+            document.dispatchEvent(new CustomEvent('settings-changed'));
+        }
     }
 }
 
@@ -31,18 +37,25 @@ export function initTheme() {
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
         document.documentElement.setAttribute('data-theme', savedTheme);
+        Store.currentTheme = savedTheme;
     }
 
     const crtMode = localStorage.getItem('crtMode') || 'subtle';
     document.body.setAttribute('data-crt', crtMode);
+    Store.crtMode = crtMode;
 
     const cursorState = localStorage.getItem('cursorBlink') || 'on';
     if (cursorState === 'off') {
         document.body.classList.add('disable-cursor-blink');
+        Store.cursorBlinkEnabled = false;
+    } else {
+        document.body.classList.remove('disable-cursor-blink');
+        Store.cursorBlinkEnabled = true;
     }
 
     const fontSize = localStorage.getItem('fontSize') || '16px';
     document.body.style.setProperty('--term-font-size', fontSize);
+    Store.currentFontSize = fontSize;
 }
 
 // Automatically apply theme on load and register listener
@@ -76,11 +89,13 @@ if (typeof document !== 'undefined') {
         if (toggleBtn) {
             toggleBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                let current = localStorage.getItem('theme') || 'mocha';
-                let nextTheme = current === 'mocha' ? 'latte' : 'mocha';
-                document.documentElement.setAttribute('data-theme', nextTheme);
-                localStorage.setItem('theme', nextTheme);
-                document.getElementById('terminal-input')?.focus();
+                const current = getCurrentTheme();
+                const nextTheme = current === 'mocha' ? 'latte' : 'mocha';
+                setTheme(nextTheme);
+                const terminalBlock = document.getElementById('terminal-block');
+                if (terminalBlock && terminalBlock.classList.contains('active') && Store.terminalMode !== 'tui') {
+                    document.getElementById('terminal-input')?.focus();
+                }
             });
         }
     });

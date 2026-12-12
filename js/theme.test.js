@@ -12,7 +12,10 @@ describe('Theme module', () => {
         document.body.removeAttribute('data-crt');
         document.body.innerHTML = `
             <header class="navbar">
-                <button id="theme-toggle" class="btn" aria-label="Toggle theme">🌓</button>
+                <button type="button" id="theme-toggle" class="nav-icon-btn" aria-label="Light / Dark" title="Light / Dark">
+                    <svg class="icon-sun" aria-hidden="true"></svg>
+                    <svg class="icon-moon" aria-hidden="true"></svg>
+                </button>
             </header>
         `;
     });
