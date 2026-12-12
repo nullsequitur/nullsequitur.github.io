@@ -2,7 +2,13 @@ export function resetTerminal() {
     const termContent = document.getElementById('term-content');
     const terminalInput = document.getElementById('terminal-input');
     const terminalBody = document.getElementById('term-body');
+    const termActive = document.getElementById('term-active');
     if (!termContent || !terminalInput) return;
+
+    if (Store.terminalMode === 'tui') {
+        Store.terminalMode = 'command';
+        if (termActive) termActive.style.display = 'block';
+    }
     
     // Clear terminal
     import('./commands.js').then(({ executeCommand }) => {
@@ -11,6 +17,38 @@ export function resetTerminal() {
         setTimeout(() => terminalInput.focus(), 10);
         if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
     });
+}
+
+export function runTerminalCommand(cmd) {
+    const termContent = document.getElementById('term-content');
+    const terminalInput = document.getElementById('terminal-input');
+    const terminalBody = document.getElementById('term-body');
+    const termActive = document.getElementById('term-active');
+    const promptPath = document.getElementById('prompt-path');
+    if (!termContent || !cmd) return;
+
+    if (Store.terminalMode === 'tui') {
+        Store.terminalMode = 'command';
+        if (termActive) termActive.style.display = 'block';
+        termContent.innerHTML = '';
+    }
+
+    const trimmed = cmd.trim();
+    if (trimmed) {
+        Store.commandHistory.push(trimmed);
+    }
+    executeCommand(trimmed, termContent);
+
+    if (promptPath) {
+        const currentPath = fs.getCurrentDirectory();
+        promptPath.textContent = (!currentPath || currentPath === '/') ? '~' : currentPath;
+    }
+    if (terminalBody) {
+        terminalBody.scrollTop = terminalBody.scrollHeight;
+    }
+    if (terminalInput) {
+        setTimeout(() => terminalInput.focus(), 10);
+    }
 }
 import { availableCommands, executeCommand, printMessageAndPrompt } from './commands.js';
 import * as fs from './filesystem.js';
@@ -54,6 +92,9 @@ export function initTerminal() {
     
     
     terminalInput.addEventListener('focus', () => {
+        if (terminalBlock) {
+            terminalBlock.classList.add('is-focused');
+        }
         if (activeCursor) {
             activeCursor.textContent = '█';
             activeCursor.classList.remove('cursor-empty');
@@ -62,6 +103,9 @@ export function initTerminal() {
     });
     
     terminalInput.addEventListener('blur', () => {
+        if (terminalBlock) {
+            terminalBlock.classList.remove('is-focused');
+        }
         if (activeCursor) {
             activeCursor.textContent = '▯';
             activeCursor.classList.add('cursor-empty');
@@ -69,9 +113,17 @@ export function initTerminal() {
         }
     });
 
+    if (terminalBlock && document.activeElement === terminalInput) {
+        terminalBlock.classList.add('is-focused');
+    }
+
     document.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        // Don't steal focus if they are interacting with the TUI, wait, TUI is keyboard only, so yes steal focus!
+        if (e.key === 'Escape' || e.key === 'Tab') return;
+        const blogModal = document.getElementById('blog-modal');
+        if (blogModal && !blogModal.hidden) return;
+        if (terminalBlock && !terminalBlock.classList.contains('active')) return;
+        if (document.activeElement && document.activeElement.closest('.navbar, .modal-backdrop')) return;
         if (document.activeElement !== terminalInput) {
             setTimeout(() => terminalInput.focus(), 10);
         }
@@ -206,6 +258,9 @@ export function initTerminal() {
                 updatePromptPath();
                 terminalInput.disabled = false;
                 terminalBody.scrollTop = terminalBody.scrollHeight;
+                if (!document.activeElement || document.activeElement === document.body) {
+                    terminalInput.focus();
+                }
             }, 500);
         }
     }

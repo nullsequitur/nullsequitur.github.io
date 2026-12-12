@@ -142,4 +142,7 @@ export function toggleSetting(index) {
         document.body.style.setProperty('--term-font-size', Store.currentFontSize);
         localStorage.setItem('fontSize', Store.currentFontSize);
     }
+    if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('settings-changed'));
+    }
 }
