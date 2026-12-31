@@ -1,8 +1,8 @@
-name: Deploy to GitHub Pages
+name: Deploy Homepage to GitHub Pages
 
 on:
   push:
-    branches: [ main ]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -12,44 +12,35 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '22.x'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Fetch latest published Albedo release
+        run: node scripts/sync-themes.mjs --remote
+      - name: Run Vitest suite
         run: npm test
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Build site
+      - name: Assemble static site artifact
         run: |
-          mkdir _site
-          cp -r index.html css js _site/
+          mkdir -p _site
+          cp index.html favicon.svg apple-touch-icon.png og-image.png CNAME robots.txt sitemap.xml _site/ 2>/dev/null || true
+          cp -r css js _site/
           rm -f _site/js/*.test.js
           touch _site/.nojekyll
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: '_site'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
+          path: "_site"
+      - id: deployment
         uses: actions/deploy-pages@v4
