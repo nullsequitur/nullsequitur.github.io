@@ -23,7 +23,8 @@ const FONT_LABELS = { '14px': 'Small', '16px': 'Medium', '18px': 'Large' };
 function isDesktopHover() {
     return typeof window !== 'undefined' &&
         typeof window.matchMedia === 'function' &&
-        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        !window.matchMedia('(max-width: 768px)').matches;
 }
 
 export function syncSettingsMenuUI() {

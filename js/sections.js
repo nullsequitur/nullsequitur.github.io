@@ -63,9 +63,17 @@ export function initSections() {
             }
             navigateTo(target);
             if (target === 'terminal-block' || target === 'home-section') {
+                const isDesktop = typeof window !== 'undefined' &&
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+                    !window.matchMedia('(max-width: 768px)').matches;
                 const terminalInput = document.getElementById('terminal-input');
-                if (terminalInput) {
-                    terminalInput.focus();
+                if (terminalInput && isDesktop) {
+                    try {
+                        terminalInput.focus({ preventScroll: true });
+                    } catch {
+                        terminalInput.focus();
+                    }
                 } else {
                     const targetEl = document.getElementById('terminal-block');
                     if (targetEl) targetEl.focus();

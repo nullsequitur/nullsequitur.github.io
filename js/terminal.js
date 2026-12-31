@@ -3,6 +3,23 @@ import * as fs from './filesystem.js';
 import { handleSettingsKeydown } from './settings-tui.js';
 import { Store } from './store.js';
 
+function isDesktopHover() {
+    return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        !window.matchMedia('(max-width: 768px)').matches;
+}
+
+export function focusTerminalInput(input, { onlyDesktop = false } = {}) {
+    if (!input) return;
+    if (onlyDesktop && !isDesktopHover()) return;
+    try {
+        input.focus({ preventScroll: true });
+    } catch {
+        input.focus();
+    }
+}
+
 export function setTerminalMode(mode) {
     Store.terminalMode = mode;
 }
@@ -26,7 +43,7 @@ export function resetTerminal() {
 
     termContent.innerHTML = '';
     executeCommand('fetch', termContent);
-    setTimeout(() => terminalInput.focus(), 10);
+    setTimeout(() => focusTerminalInput(terminalInput, { onlyDesktop: true }), 10);
     if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
 }
 
@@ -58,7 +75,7 @@ export function runTerminalCommand(cmd) {
         terminalBody.scrollTop = terminalBody.scrollHeight;
     }
     if (terminalInput) {
-        setTimeout(() => terminalInput.focus(), 10);
+        setTimeout(() => focusTerminalInput(terminalInput, { onlyDesktop: true }), 10);
     }
 }
 
@@ -82,10 +99,10 @@ export function initTerminal() {
         promptPath.textContent = (!currentPath || currentPath === '/') ? '~' : currentPath;
     }
 
-    terminalBody.addEventListener('click', () => {
-        if (Store.terminalMode !== 'tui') {
-            setTimeout(() => terminalInput.focus(), 10);
-        }
+    terminalBody.addEventListener('click', (e) => {
+        if (Store.terminalMode === 'tui') return;
+        if (e.target && e.target.closest('a, button, .clickable-cmd')) return;
+        setTimeout(() => focusTerminalInput(terminalInput), 10);
     });
 
     terminalInput.addEventListener('focus', () => {
@@ -130,7 +147,7 @@ export function initTerminal() {
                 if (termActive) termActive.style.display = 'block';
                 terminalBody.scrollTop = terminalBody.scrollHeight;
                 setTerminalMode('command');
-                setTimeout(() => terminalInput.focus(), 10);
+                setTimeout(() => focusTerminalInput(terminalInput, { onlyDesktop: true }), 10);
             });
             return;
         }
@@ -142,7 +159,7 @@ export function initTerminal() {
             return;
         }
         if (activeEl !== terminalInput) {
-            setTimeout(() => terminalInput.focus(), 10);
+            setTimeout(() => focusTerminalInput(terminalInput), 10);
         }
     };
     document.addEventListener('keydown', activeDocKeydownHandler);
@@ -247,6 +264,7 @@ export function initTerminal() {
             const cmd = e.target.getAttribute('data-cmd');
             executeCommand(cmd, termContent);
             updatePromptPath();
+            if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
         }
     };
     document.body.addEventListener('click', activeBodyClickHandler);
@@ -273,7 +291,7 @@ export function initTerminal() {
                 terminalInput.disabled = false;
                 terminalBody.scrollTop = terminalBody.scrollHeight;
                 if (!document.activeElement || document.activeElement === document.body) {
-                    terminalInput.focus();
+                    focusTerminalInput(terminalInput, { onlyDesktop: true });
                 }
             }, 500);
         }

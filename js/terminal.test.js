@@ -3,7 +3,7 @@
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { initTerminal, resetTerminal } from './terminal.js';
+import { initTerminal, resetTerminal, runTerminalCommand } from './terminal.js';
 import { initSettings } from './settings-tui.js';
 import { Store } from './store.js';
 
@@ -83,5 +83,47 @@ describe('Terminal Module', () => {
         expect(activeCursor.textContent).toBe('▯');
         expect(activeCursor.classList.contains('cursor-empty')).toBe(true);
         expect(terminalBlock.classList.contains('is-focused')).toBe(false);
+    });
+
+    test('runTerminalCommand does not auto-focus hidden input on touch devices', () => {
+        vi.useFakeTimers();
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = () => ({ matches: false });
+        try {
+            const terminalInput = document.getElementById('terminal-input');
+            const focusSpy = vi.spyOn(terminalInput, 'focus');
+
+            runTerminalCommand('pwd');
+            vi.advanceTimersByTime(50);
+
+            expect(focusSpy).not.toHaveBeenCalled();
+        } finally {
+            window.matchMedia = originalMatchMedia;
+            vi.useRealTimers();
+        }
+    });
+
+    test('clicking a .clickable-cmd inside terminal body runs command without focusing input', () => {
+        vi.useFakeTimers();
+        try {
+            initTerminal();
+            const terminalInput = document.getElementById('terminal-input');
+            const termContent = document.getElementById('term-content');
+            const focusSpy = vi.spyOn(terminalInput, 'focus');
+
+            const hint = document.createElement('span');
+            hint.className = 'clickable-cmd';
+            hint.setAttribute('data-cmd', 'pwd');
+            hint.textContent = 'pwd';
+            termContent.appendChild(hint);
+
+            hint.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            vi.advanceTimersByTime(50);
+
+            expect(termContent.textContent).toContain('~');
+            expect(focusSpy).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

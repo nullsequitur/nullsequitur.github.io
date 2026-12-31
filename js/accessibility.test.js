@@ -200,6 +200,14 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             expect(cssContent).toMatch(/@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/);
         });
 
+        test('css prevents iOS/mobile auto-zoom, text inflation, and horizontal overflow', () => {
+            expect(cssContent).toMatch(/#terminal-input\s*\{[^}]*font-size:\s*16px/);
+            expect(cssContent).toMatch(/touch-action:\s*manipulation/);
+            expect(cssContent).toMatch(/-webkit-text-size-adjust:\s*100%/);
+            expect(cssContent).toMatch(/overflow-x:\s*clip/);
+            expect(cssContent).toMatch(/\.fetch-container\s*\{[^}]*flex-direction:\s*column/);
+        });
+
         test('css includes @media (prefers-reduced-motion: reduce) disabling animations and scanlines', () => {
             expect(cssContent).toMatch(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
             expect(cssContent).toMatch(/animation:\s*none\s*!important/);

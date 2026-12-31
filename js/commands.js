@@ -103,7 +103,19 @@ export const commandRegistry = {
                 if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
                 Store.terminalMode = 'command';
                 const terminalInput = document.getElementById('terminal-input');
-                if (terminalInput) setTimeout(() => terminalInput.focus(), 10);
+                const isDesktop = typeof window !== 'undefined' &&
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+                    !window.matchMedia('(max-width: 768px)').matches;
+                if (terminalInput && isDesktop) {
+                    setTimeout(() => {
+                        try {
+                            terminalInput.focus({ preventScroll: true });
+                        } catch {
+                            terminalInput.focus();
+                        }
+                    }, 10);
+                }
             });
         }
     },

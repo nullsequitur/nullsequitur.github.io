@@ -5,6 +5,12 @@
     padding: 0;
 }
 
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+}
+
 body {
     background-color: var(--color-bg); /* Sleek Slate Dark Mode */
     color: var(--color-fg);
@@ -13,6 +19,12 @@ body {
     padding-bottom: 60px;
     --term-font-size: 16px;
     font-size: var(--term-font-size);
+    overflow-x: clip;
+}
+
+button,
+a {
+    touch-action: manipulation;
 }
 
 /* Navbar */
@@ -123,6 +135,7 @@ body {
 .navbar .nav-trigger,
 .navbar .nav-link,
 .navbar .nav-icon-btn {
+    touch-action: manipulation;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -386,6 +399,7 @@ body {
 }
 
 .nav-dropdown-item {
+    touch-action: manipulation;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -576,6 +590,7 @@ body {
     display: flex;
     flex-direction: column;
     opacity: 1;
+    touch-action: manipulation;
     transition: max-height 0.4s ease, padding 0.4s ease, opacity 0.4s ease;
 }
 
@@ -587,7 +602,15 @@ body {
 }
 #terminal-input {
     opacity: 0;
-    position: absolute;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    pointer-events: none;
     z-index: -1;
 }
 .command { color: var(--albedo-violet, var(--color-primary)); font-weight: bold; }
@@ -681,6 +704,7 @@ body[data-crt="off"]::after {
 /* Interactive Commands */
 .clickable-cmd {
     cursor: pointer;
+    touch-action: manipulation;
     text-decoration: underline;
     text-decoration-style: dashed;
     transition: color 0.2s;
@@ -699,6 +723,8 @@ body[data-crt="off"]::after {
     margin-bottom: 10px;
     padding-left: 10px;
     border-left: 2px solid var(--color-border);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 #terminal-block.is-focused,
@@ -776,6 +802,7 @@ body.disable-cursor-blink .cursor {
     margin: 2px 0;
     cursor: pointer;
     user-select: none;
+    touch-action: manipulation;
     border-radius: 4px;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -854,6 +881,8 @@ a:hover {
     margin-bottom: 1.5rem;
     padding-left: 1rem;
     border-left: 2px solid var(--color-border);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 .file-title {
     margin-bottom: 0.2rem;
@@ -921,7 +950,7 @@ a:hover {
 @media (max-width: 768px) {
     .navbar {
         flex-direction: column;
-        padding: 15px;
+        padding: 12px 14px;
         gap: 10px;
     }
     .navbar nav {
@@ -930,8 +959,67 @@ a:hover {
         gap: 8px;
         justify-content: center;
     }
+    .navbar .nav-dropdown {
+        position: static;
+    }
+    .navbar .nav-dropdown-menu,
+    .navbar .nav-dropdown-menu-right,
+    .navbar .brand-rail {
+        left: 12px;
+        right: 12px;
+        top: calc(100% + 6px);
+        min-width: 0;
+        max-width: calc(100vw - 24px);
+    }
+    .navbar .nav-dropdown.open > .nav-pill,
+    .navbar .nav-pill:focus-visible {
+        padding: 0 10px;
+    }
+    .navbar .nav-dropdown.open > .nav-pill .nav-label,
+    .navbar .nav-pill:focus-visible .nav-label {
+        max-width: 0;
+        opacity: 0;
+        padding-left: 0;
+    }
+    .container {
+        margin: 16px auto;
+        padding: 0 12px;
+    }
+    .main-viewport > .terminal-block,
+    .main-viewport > .content-section {
+        left: 12px;
+        right: 12px;
+    }
     .terminal-body {
-        height: 50vh;
-        min-height: 300px;
+        padding: 14px;
+        height: 62vh;
+        min-height: 320px;
+    }
+    .fetch-container {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    .fetch-ascii {
+        font-size: 0.85em;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    .tui-row {
+        padding: 10px 12px;
+    }
+    .tui-footer {
+        font-size: 0.85em;
+        line-height: 1.5;
+    }
+    .section-heading {
+        font-size: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+    .file-block {
+        padding-left: 0.75rem;
+    }
+    footer {
+        padding: 24px 12px;
     }
 }

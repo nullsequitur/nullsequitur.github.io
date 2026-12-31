@@ -145,7 +145,22 @@ export function initTheme() {
 function isDesktopHover() {
     return typeof window !== 'undefined' &&
         typeof window.matchMedia === 'function' &&
-        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+        !window.matchMedia('(max-width: 768px)').matches;
+}
+
+function focusTerminalIfDesktop() {
+    if (!isDesktopHover()) return;
+    const terminalBlock = document.getElementById('terminal-block');
+    if (terminalBlock && terminalBlock.classList.contains('active') && Store.terminalMode !== 'tui') {
+        const input = document.getElementById('terminal-input');
+        if (!input) return;
+        try {
+            input.focus({ preventScroll: true });
+        } catch {
+            input.focus();
+        }
+    }
 }
 
 function attachThemeListeners() {
@@ -178,10 +193,7 @@ function attachThemeListeners() {
             }
 
             cycleTheme();
-            const terminalBlock = document.getElementById('terminal-block');
-            if (terminalBlock && terminalBlock.classList.contains('active') && Store.terminalMode !== 'tui') {
-                document.getElementById('terminal-input')?.focus();
-            }
+            focusTerminalIfDesktop();
         });
     }
 
@@ -201,10 +213,7 @@ function attachThemeListeners() {
                 themeDropdown.classList.add('force-closed');
                 if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
             }
-            const terminalBlock = document.getElementById('terminal-block');
-            if (terminalBlock && terminalBlock.classList.contains('active') && Store.terminalMode !== 'tui') {
-                document.getElementById('terminal-input')?.focus();
-            }
+            focusTerminalIfDesktop();
         });
     }
 }
