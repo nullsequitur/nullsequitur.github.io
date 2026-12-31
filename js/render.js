@@ -1,5 +1,14 @@
 import { siteData } from './content.js';
 
+export function safeUrl(url) {
+    if (!url || typeof url !== 'string' || url === '#') return null;
+    const trimmed = url.trim();
+    if (/^(https?:|mailto:|\/|#)/i.test(trimmed)) {
+        return trimmed;
+    }
+    return null;
+}
+
 export function renderContent() {
     const mainContainer = document.querySelector('main.container');
     
@@ -56,11 +65,27 @@ export function renderContent() {
                 synopsis.className = 'file-synopsis';
                 synopsis.textContent = fileData.synopsis || '';
                 fileBlock.appendChild(synopsis);
+
+                if (fileData.stack && Array.isArray(fileData.stack) && fileData.stack.length > 0) {
+                    const tagList = document.createElement('div');
+                    tagList.className = 'tag-list';
+                    fileData.stack.forEach(tech => {
+                        const tag = document.createElement('span');
+                        tag.className = 'tag';
+                        tag.textContent = tech;
+                        tagList.appendChild(tag);
+                    });
+                    fileBlock.appendChild(tagList);
+                }
                 
-                if (fileData.url && fileData.url !== '#') {
+                const validUrl = safeUrl(fileData.url);
+                if (validUrl) {
                     const viewRes = document.createElement('a');
-                    viewRes.href = fileData.url;
-                    viewRes.target = '_blank';
+                    viewRes.href = validUrl;
+                    if (!validUrl.startsWith('#')) {
+                        viewRes.target = '_blank';
+                        viewRes.rel = 'noopener noreferrer';
+                    }
                     viewRes.className = 'file-link';
                     viewRes.textContent = '[ View Resource ]';
                     fileBlock.appendChild(viewRes);
@@ -75,6 +100,13 @@ export function renderContent() {
         }
         
         termBody.appendChild(sectionContent);
+
+        const backBtn = document.createElement('a');
+        backBtn.href = '#home';
+        backBtn.className = 'btn cd-home-btn';
+        backBtn.textContent = '[ cd ~ / return to terminal ]';
+        termBody.appendChild(backBtn);
+
         section.appendChild(termBody);
         
         mainContainer.appendChild(section);

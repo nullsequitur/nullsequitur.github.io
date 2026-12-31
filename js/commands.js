@@ -2,6 +2,10 @@ import { siteData } from './content.js';
 import * as fs from './filesystem.js';
 import { initSettings } from './settings-tui.js';
 import { Store } from './store.js';
+import { safeUrl } from './render.js';
+import { getEnabledThemes, getThemeMeta, normalizeThemeId, setTheme } from './theme.js';
+
+export { safeUrl };
 
 function escapeHTML(str) {
     if (typeof str !== 'string') return '';
@@ -75,7 +79,7 @@ export const commandRegistry = {
                 } else {
                     clearInterval(intervalId);
                     const hint = document.createElement('p');
-                    hint.style.color = 'gray';
+                    hint.className = 'cmd-hint';
                     hint.textContent = "Type 'help' to see available commands.";
                     outputBlock.appendChild(hint);
                     if (termContent.parentElement) {
@@ -186,7 +190,7 @@ export const commandRegistry = {
                 outputBlock.appendChild(p);
             } catch (e) {
                 const p = document.createElement('p');
-                p.textContent = `ls: cannot access '${args[0]}': No such file or directory`;
+                p.textContent = e.message || `ls: cannot access '${args[0]}': No such file or directory`;
                 outputBlock.appendChild(p);
             }
         }
@@ -219,6 +223,13 @@ export const commandRegistry = {
                 return;
             }
             const path = args[0];
+            if (fs.isDirectory(path)) {
+                const p = document.createElement('p');
+                const safePath = escapeHTML(path);
+                p.innerHTML = `cat: ${safePath}: Is a directory<br><span class="cmd-hint">Hint: try '<span class="clickable-cmd" data-cmd="ls ${safePath}">ls ${safePath}</span>' or '<span class="clickable-cmd" data-cmd="cd ${safePath}">cd ${safePath}</span>'</span>`;
+                outputBlock.appendChild(p);
+                return;
+            }
             if (!fs.isFile(path)) {
                 const p = document.createElement('p');
                 p.textContent = `cat: ${path}: No such file or directory`;
@@ -229,8 +240,9 @@ export const commandRegistry = {
             if (node) {
                 const p = document.createElement('p');
                 let html = escapeHTML(node.synopsis || '');
-                if (node.url && node.url !== '#') {
-                    html += `<br><a href="${escapeHTML(node.url)}" target="_blank">${escapeHTML(node.url)}</a>`;
+                const validUrl = safeUrl(node.url);
+                if (validUrl) {
+                    html += `<br><a href="${escapeHTML(validUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(validUrl)}</a>`;
                 }
                 p.innerHTML = html;
                 outputBlock.appendChild(p);
@@ -252,18 +264,174 @@ export const commandRegistry = {
             const email = escapeHTML(siteData.user.email || '');
             const emailDiv = document.createElement('p');
             emailDiv.innerHTML = `<span class="key">email:</span> <a href="mailto:${email}">${email}</a>`;
-            const homepage = escapeHTML(siteData.user.homepage || '');
+            const homepage = safeUrl(siteData.user.homepage || '');
             const homepageDiv = document.createElement('p');
-            homepageDiv.innerHTML = `<span class="key">homepage:</span> <a href="${homepage}" target="_blank">${homepage}</a>`;
+            homepageDiv.innerHTML = `<span class="key">homepage:</span> ${homepage ? `<a href="${escapeHTML(homepage)}" target="_blank" rel="noopener noreferrer">${escapeHTML(homepage)}</a>` : 'N/A'}`;
+            const github = safeUrl(siteData.user.github || '');
             const githubDiv = document.createElement('p');
-            githubDiv.innerHTML = `<span class="key">github:</span> <a href="${escapeHTML(siteData.user.github || '')}" target="_blank">${escapeHTML(siteData.user.github || '')}</a>`;
+            githubDiv.innerHTML = `<span class="key">github:</span> ${github ? `<a href="${escapeHTML(github)}" target="_blank" rel="noopener noreferrer">${escapeHTML(github)}</a>` : 'N/A'}`;
+            const linkedin = safeUrl(siteData.user.linkedin || '');
             const linkedinDiv = document.createElement('p');
-            linkedinDiv.innerHTML = `<span class="key">linkedin:</span> <a href="${escapeHTML(siteData.user.linkedin || '')}" target="_blank">${escapeHTML(siteData.user.linkedin || '')}</a>`;
+            linkedinDiv.innerHTML = `<span class="key">linkedin:</span> ${linkedin ? `<a href="${escapeHTML(linkedin)}" target="_blank" rel="noopener noreferrer">${escapeHTML(linkedin)}</a>` : 'N/A'}`;
             
             outputBlock.appendChild(emailDiv);
             outputBlock.appendChild(homepageDiv);
             outputBlock.appendChild(githubDiv);
             outputBlock.appendChild(linkedinDiv);
+
+            const inspire = safeUrl(siteData.user.inspire || '');
+            if (inspire) {
+                const inspireDiv = document.createElement('p');
+                inspireDiv.innerHTML = `<span class="key">inspire-hep:</span> <a href="${escapeHTML(inspire)}" target="_blank" rel="noopener noreferrer">${escapeHTML(inspire)}</a>`;
+                outputBlock.appendChild(inspireDiv);
+            }
+        }
+    },
+    cv: {
+        description: "Display curriculum vitae & credentials",
+        execute: (args, termContent, outputBlock) => {
+            const cv = siteData?.cv;
+            const user = siteData?.user || {};
+            const container = document.createElement('div');
+            container.className = 'cv-container';
+
+            const heading = cv?.heading || `CURRICULUM VITAE — ${(user.name || '').toUpperCase()}`;
+            const role = cv?.role || user.role || '';
+            const focus = cv?.focus || user.focus || '';
+
+            let html = `<p class="glow-text">=== ${escapeHTML(heading)} ===</p>`;
+            if (role) html += `<p><span class="key">Role:</span> ${escapeHTML(role)}</p>`;
+            if (focus) html += `<p><span class="key">Focus:</span> ${escapeHTML(focus)}</p>`;
+
+            if (Array.isArray(cv?.education) && cv.education.length > 0) {
+                html += `<br><p class="glow-text">[ EDUCATION ]</p>`;
+                cv.education.forEach(item => {
+                    const period = item.period ? ` (${escapeHTML(item.period)})` : '';
+                    const inst = item.institution ? ` — ${escapeHTML(item.institution)}` : '';
+                    html += `<p>• <strong>${escapeHTML(item.title || '')}</strong>${period}${inst}`;
+                    if (item.details) {
+                        html += `<br>&nbsp;&nbsp;<em>${escapeHTML(item.details)}</em>`;
+                    }
+                    html += `</p>`;
+                });
+            }
+
+            if (Array.isArray(cv?.experience) && cv.experience.length > 0) {
+                html += `<br><p class="glow-text">[ APPOINTMENTS &amp; EXPERIENCE ]</p>`;
+                cv.experience.forEach(item => {
+                    const org = item.org ? ` @ ${escapeHTML(item.org)}` : '';
+                    const period = item.period ? ` (${escapeHTML(item.period)})` : '';
+                    html += `<p>• <strong>${escapeHTML(item.title || '')}</strong>${org}${period}`;
+                    if (item.details) {
+                        html += `<br>&nbsp;&nbsp;${escapeHTML(item.details)}`;
+                    }
+                    html += `</p>`;
+                });
+            }
+
+            if (Array.isArray(cv?.publications) && cv.publications.length > 0) {
+                html += `<br><p class="glow-text">[ SELECTED SOFTWARE &amp; PUBLICATIONS ]</p>`;
+                cv.publications.forEach(item => {
+                    const desc = item.description ? `: ${escapeHTML(item.description)}` : '';
+                    const validUrl = safeUrl(item.url);
+                    html += `<p>• <strong>${escapeHTML(item.title || '')}</strong>${desc}`;
+                    if (validUrl) {
+                        html += `<br>&nbsp;&nbsp;<a href="${escapeHTML(validUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(validUrl)}</a>`;
+                    }
+                    html += `</p>`;
+                });
+            }
+
+            html += `<br><p class="cmd-hint">Tip: run '<span class="clickable-cmd" data-cmd="contact">contact</span>' to reach out or '<span class="clickable-cmd" data-cmd="skills">skills</span>' to view technology proficiencies.</p>`;
+            container.innerHTML = html;
+            outputBlock.appendChild(container);
+        }
+    },
+    history: {
+        description: "Display command history",
+        execute: (args, termContent, outputBlock) => {
+            if (!Store.commandHistory || Store.commandHistory.length === 0) {
+                const p = document.createElement('p');
+                p.textContent = "No commands in history yet.";
+                outputBlock.appendChild(p);
+                return;
+            }
+            const ol = document.createElement('ol');
+            ol.style.paddingLeft = '1.5rem';
+            ol.style.margin = '0.5rem 0';
+            Store.commandHistory.forEach(cmd => {
+                const li = document.createElement('li');
+                li.textContent = cmd;
+                ol.appendChild(li);
+            });
+            outputBlock.appendChild(ol);
+        }
+    },
+    theme: {
+        description: "View or set color theme (usage: theme [flavor])",
+        execute: (args, termContent, outputBlock) => {
+            const enabled = getEnabledThemes();
+            const slugList = enabled.map(t => t.slug).join(', ');
+            const usageList = enabled.map(t => t.slug).join('|');
+            const targetTheme = args[0]?.toLowerCase();
+
+            if (!targetTheme) {
+                const activeMeta = getThemeMeta(Store.currentTheme, enabled);
+                const activeName = activeMeta ? `${activeMeta.familyLabel} ${activeMeta.label} (${activeMeta.slug})` : Store.currentTheme;
+                const p = document.createElement('p');
+                p.innerHTML = `Current theme: <span class="glow-text">${escapeHTML(activeName)}</span>. Available: ${escapeHTML(slugList)}.<br><span class="cmd-hint">Usage: theme [${escapeHTML(usageList)}]</span>`;
+                outputBlock.appendChild(p);
+                return;
+            }
+
+            const normalized = normalizeThemeId(targetTheme, enabled);
+            if (normalized) {
+                setTheme(normalized);
+                const meta = getThemeMeta(normalized, enabled);
+                const p = document.createElement('p');
+                p.textContent = `Theme set to: ${meta ? `${meta.familyLabel} ${meta.label}` : normalized}`;
+                outputBlock.appendChild(p);
+            } else {
+                const p = document.createElement('p');
+                p.textContent = `Unknown theme '${targetTheme}'. Valid options: ${slugList}`;
+                outputBlock.appendChild(p);
+            }
+        }
+    },
+    projects: {
+        description: "List highlighted engineering and research projects",
+        execute: (args, termContent, outputBlock) => {
+            const container = document.createElement('div');
+            let html = '<p class="glow-text">=== PROJECTS &amp; RESEARCH REPOSITORIES ===</p>';
+            if (siteData?.filesystem) {
+                Object.entries(siteData.filesystem).forEach(([hubKey, hub]) => {
+                    html += `<p style="margin-top: 0.5rem;"><span class="key">${escapeHTML(hub.title || hubKey)}</span> (/${escapeHTML(hubKey)}/):</p>`;
+                    if (hub.children) {
+                        Object.entries(hub.children).forEach(([fileKey, file]) => {
+                            html += `<p>&nbsp;&nbsp;• <strong>${escapeHTML(file.title || fileKey)}</strong>: ${escapeHTML(file.synopsis || '')}</p>`;
+                        });
+                    }
+                });
+            }
+            html += `<br><span class="cmd-hint">Tip: use 'cd &lt;dir&gt;' and 'cat &lt;file&gt;' to inspect details.</span>`;
+            container.innerHTML = html;
+            outputBlock.appendChild(container);
+        }
+    },
+    sudo: {
+        description: "Execute a command as superuser",
+        execute: (args, termContent, outputBlock) => {
+            const p = document.createElement('p');
+            p.textContent = "User 'guest' is not in the sudoers file. This incident will be reported.";
+            outputBlock.appendChild(p);
+        }
+    },
+    echo: {
+        description: "Print arguments to terminal",
+        execute: (args, termContent, outputBlock) => {
+            const p = document.createElement('p');
+            p.textContent = args.join(' ');
+            outputBlock.appendChild(p);
         }
     }
 };

@@ -2,7 +2,8 @@
  * @jest-environment jsdom
  */
 
-import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { Store } from './store.js';
 
 const mockFs = {
     getCurrentDirectory: vi.fn(),
@@ -22,13 +23,55 @@ const mockContent = {
             email: 'info@nullsequitur.com',
             homepage: 'https://nullsequitur.com',
             github: 'https://github.com/test',
-            linkedin: 'https://linkedin.com/in/test'
+            linkedin: 'https://linkedin.com/in/test',
+            inspire: 'https://inspirehep.net/authors/1674064'
+        },
+        cv: {
+            heading: 'CURRICULUM VITAE — LAMPROS TRIFYLLIS',
+            role: 'AI Engineer | Theoretical Physicist (PhD)',
+            focus: 'Agentic Workflows, RAG',
+            education: [
+                {
+                    title: 'PhD in Theoretical High Energy Physics',
+                    period: '2022',
+                    institution: 'University of Ioannina',
+                    details: 'SMEFT thesis'
+                }
+            ],
+            experience: [
+                {
+                    title: 'AI Engineer',
+                    org: 'NIKI Digital Engineering',
+                    period: '2022 – Present',
+                    details: 'RAG pipelines'
+                }
+            ],
+            publications: [
+                {
+                    title: 'SmeftFR',
+                    description: 'Automated Feynman Rules',
+                    url: 'https://arxiv.org/abs/1908.05295'
+                }
+            ]
         },
         skills: {
             ai: ['RAG Architecture', 'Agentic Harnesses'],
             sys: ['Docker', 'Arch Linux'],
             academic: ['Theoretical Physics', 'LaTeX'],
             languages: ['Python', 'Bash']
+        },
+        filesystem: {
+            ai_ml: {
+                type: 'directory',
+                title: 'AI Engineering',
+                children: {
+                    agents: {
+                        type: 'file',
+                        title: 'Agentic Systems',
+                        synopsis: 'Autonomous workflows.'
+                    }
+                }
+            }
         }
     }
 };
@@ -44,13 +87,23 @@ describe('Terminal Commands', () => {
 
     beforeEach(() => {
         termContent = document.createElement('div');
+        Store.reset();
+        localStorage.clear();
+        document.documentElement.removeAttribute('data-theme');
+        document.documentElement.removeAttribute('data-theme-mode');
         vi.clearAllMocks();
+        fs.isDirectory.mockReturnValue(false);
+        fs.isFile.mockReturnValue(false);
     });
 
     test('availableCommands list is correct', () => {
-        const expectedCmds = ['whoami', 'skills', 'clear', 'help', 'ls', 'cd', 'cat', 'pwd', 'contact', 'settings', 'fetch'];
+        const expectedCmds = [
+            'whoami', 'skills', 'clear', 'help', 'ls', 'cd', 'cat', 'pwd',
+            'contact', 'settings', 'fetch', 'cv', 'history', 'theme',
+            'projects', 'sudo', 'echo'
+        ];
         expect(availableCommands).toEqual(expect.arrayContaining(expectedCmds));
-        expect(availableCommands.length).toBe(11);
+        expect(availableCommands.length).toBe(17);
     });
 
     test('executeCommand renders input safely without evaluating HTML (XSS prevention)', () => {
@@ -115,6 +168,14 @@ describe('Terminal Commands', () => {
         expect(spans[1].className).toBe('dir-name');
     });
 
+    test('ls command surfaces Not a directory error from filesystem', () => {
+        fs.listDirectory.mockImplementation(() => {
+            throw new Error("ls: cannot list 'academic/phd': Not a directory");
+        });
+        executeCommand('ls academic/phd', termContent);
+        expect(termContent.textContent).toContain("ls: cannot list 'academic/phd': Not a directory");
+    });
+
     test('cd command changes directory', () => {
         fs.setCurrentDirectory.mockReturnValue(true);
         executeCommand('cd /tmp', termContent);
@@ -126,7 +187,7 @@ describe('Terminal Commands', () => {
         expect(termContent.textContent).toContain('cd: /invalid: No such file or directory');
     });
 
-    test('cat command prints file contents', () => {
+    test('cat command prints file contents with rel="noopener noreferrer"', () => {
         fs.isFile.mockReturnValue(true);
         fs.getNode.mockReturnValue({
             synopsis: 'A test file synopsis',
@@ -138,7 +199,9 @@ describe('Terminal Commands', () => {
         expect(fs.getNode).toHaveBeenCalledWith('/test.txt');
         
         expect(termContent.textContent).toContain('A test file synopsis');
-        expect(termContent.querySelector('a').href).toBe('https://example.com/test');
+        const anchor = termContent.querySelector('a');
+        expect(anchor.href).toBe('https://example.com/test');
+        expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
     });
 
     test('cat command omits anchor tag when url is # or missing', () => {
@@ -152,26 +215,92 @@ describe('Terminal Commands', () => {
         expect(termContent.textContent).toContain('A file without external url');
         expect(termContent.querySelector('a')).toBeNull();
     });
+
+    test('cat on a directory shows Is a directory with clickable ls/cd hints', () => {
+        fs.isDirectory.mockReturnValue(true);
+        executeCommand('cat ai_ml', termContent);
+        expect(termContent.textContent).toContain('cat: ai_ml: Is a directory');
+        const hints = Array.from(termContent.querySelectorAll('.clickable-cmd')).map(el => el.getAttribute('data-cmd'));
+        expect(hints).toEqual(['ls ai_ml', 'cd ai_ml']);
+    });
     
-    test('cat errors on directory or non-existent file', () => {
+    test('cat errors on non-existent file', () => {
+        fs.isDirectory.mockReturnValue(false);
         fs.isFile.mockReturnValue(false);
         executeCommand('cat /invalid', termContent);
         expect(termContent.textContent).toContain('cat: /invalid: No such file or directory');
     });
 
-    test('contact command displays email, homepage, github, and linkedin links', () => {
+    test('contact command displays email, homepage, github, linkedin, and inspire links with noopener noreferrer', () => {
         executeCommand('contact', termContent);
         expect(termContent.textContent).toContain('email: info@nullsequitur.com');
         expect(termContent.textContent).toContain('homepage: https://nullsequitur.com');
         expect(termContent.textContent).toContain('github: https://github.com/test');
         expect(termContent.textContent).toContain('linkedin: https://linkedin.com/in/test');
+        expect(termContent.textContent).toContain('inspire-hep: https://inspirehep.net/authors/1674064');
 
         const emailLink = termContent.querySelector('a[href="mailto:info@nullsequitur.com"]');
         expect(emailLink).not.toBeNull();
         expect(emailLink.textContent).toBe('info@nullsequitur.com');
 
-        const homepageLink = termContent.querySelector('a[href="https://nullsequitur.com"]');
-        expect(homepageLink).not.toBeNull();
-        expect(homepageLink.textContent).toBe('https://nullsequitur.com');
+        const externalLinks = termContent.querySelectorAll('a[target="_blank"]');
+        expect(externalLinks.length).toBe(4);
+        externalLinks.forEach(link => {
+            expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        });
+    });
+
+    test('cv command renders structured data from siteData.cv with safe external links', () => {
+        executeCommand('cv', termContent);
+        expect(termContent.textContent).toContain('CURRICULUM VITAE — LAMPROS TRIFYLLIS');
+        expect(termContent.textContent).toContain('PhD in Theoretical High Energy Physics');
+        expect(termContent.textContent).toContain('NIKI Digital Engineering');
+        expect(termContent.textContent).toContain('SmeftFR');
+        const link = termContent.querySelector('a[href="https://arxiv.org/abs/1908.05295"]');
+        expect(link).not.toBeNull();
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    });
+
+    test('history command displays command history or empty notice', () => {
+        executeCommand('history', termContent);
+        expect(termContent.textContent).toContain('No commands in history yet.');
+
+        termContent.innerHTML = '';
+        Store.commandHistory = ['whoami', 'ls'];
+        executeCommand('history', termContent);
+        const items = Array.from(termContent.querySelectorAll('ol li')).map(li => li.textContent);
+        expect(items).toEqual(['whoami', 'ls']);
+    });
+
+    test('theme command views and updates Albedo themes', () => {
+        executeCommand('theme', termContent);
+        expect(termContent.textContent).toContain('Albedo Umbra');
+        expect(termContent.textContent).toContain('umbra, penumbra, antumbra, corona');
+
+        termContent.innerHTML = '';
+        executeCommand('theme antumbra', termContent);
+        expect(termContent.textContent).toContain('Theme set to: Albedo Antumbra');
+        expect(document.documentElement.getAttribute('data-theme')).toBe('albedo-antumbra');
+
+        termContent.innerHTML = '';
+        executeCommand('theme nonexistent', termContent);
+        expect(termContent.textContent).toContain("Unknown theme 'nonexistent'");
+    });
+
+    test('projects command lists siteData projects and renders literal angle brackets in tip', () => {
+        executeCommand('projects', termContent);
+        expect(termContent.textContent).toContain('AI Engineering');
+        expect(termContent.textContent).toContain('Agentic Systems');
+        expect(termContent.textContent).toContain("use 'cd <dir>' and 'cat <file>'");
+    });
+
+    test('sudo and echo commands behave as expected', () => {
+        executeCommand('sudo rm -rf /', termContent);
+        expect(termContent.textContent).toContain('not in the sudoers file');
+
+        termContent.innerHTML = '';
+        executeCommand('echo hello <script>alert(1)</script>', termContent);
+        expect(termContent.querySelector('script')).toBeNull();
+        expect(termContent.textContent).toContain('hello <script>alert(1)</script>');
     });
 });
