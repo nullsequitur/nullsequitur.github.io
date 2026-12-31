@@ -71,9 +71,9 @@ describe('Settings TUI Module', () => {
         initSettings(termContent, '<div>Old Terminal</div>');
         const themeRow = termContent.querySelectorAll('.tui-row')[0];
 
-        expect(Store.currentTheme).toBe('mocha');
+        expect(Store.currentTheme).toBe('albedo-umbra');
         themeRow.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        expect(Store.currentTheme).toBe('latte');
+        expect(Store.currentTheme).toBe('albedo-penumbra');
     });
 
     test('clicking Return row exits the settings menu (smartphone support)', () => {

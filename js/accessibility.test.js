@@ -60,18 +60,49 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             expect(ogUrl.getAttribute('content')).toBe('https://nullsequitur.com');
         });
 
-        test('has dedicated high-contrast SVG favicon file', () => {
+        test('has dedicated full-bleed adaptive SVG favicon and Apple touch icon', () => {
             const favicon = doc.querySelector('link[rel="icon"]');
             expect(favicon).not.toBeNull();
             expect(favicon.getAttribute('type')).toBe('image/svg+xml');
-            expect(favicon.getAttribute('href')).toBe('favicon.svg');
+            expect(favicon.getAttribute('href')).toMatch(/^favicon\.svg(\?v=[\w.-]+)?$/);
+
+            const touchIcon = doc.querySelector('link[rel="apple-touch-icon"]');
+            expect(touchIcon).not.toBeNull();
+            expect(touchIcon.getAttribute('href')).toBe('apple-touch-icon.png');
 
             const faviconPath = path.resolve(__dirname, '../favicon.svg');
             expect(fs.existsSync(faviconPath)).toBe(true);
             const faviconSvg = fs.readFileSync(faviconPath, 'utf8');
-            expect(faviconSvg).toContain('#1e1e2e');
-            expect(faviconSvg).toContain('#89dceb');
-            expect(faviconSvg).toContain('#a6adc8');
+            expect(faviconSvg).toContain('#59318F');
+            expect(faviconSvg).toContain('#696B7E');
+            expect(faviconSvg).toContain('#AF92E5');
+            expect(faviconSvg).toContain('#9597B6');
+            expect(faviconSvg).toContain('prefers-color-scheme: dark');
+            expect(faviconSvg).not.toContain('<circle');
+        });
+
+        test('has security meta headers (CSP, X-Content-Type-Options, referrer)', () => {
+            const csp = doc.querySelector('meta[http-equiv="Content-Security-Policy"]');
+            expect(csp).not.toBeNull();
+            expect(csp.getAttribute('content')).toContain("default-src 'self'");
+            expect(csp.getAttribute('content')).toContain("object-src 'none'");
+
+            const nosniff = doc.querySelector('meta[http-equiv="X-Content-Type-Options"]');
+            expect(nosniff).not.toBeNull();
+            expect(nosniff.getAttribute('content')).toBe('nosniff');
+
+            const referrer = doc.querySelector('meta[name="referrer"]');
+            expect(referrer).not.toBeNull();
+            expect(referrer.getAttribute('content')).toBe('strict-origin-when-cross-origin');
+        });
+
+        test('theme.css bridges Albedo v1.0.0 --albedo-* tokens to site semantic tokens', () => {
+            const themeCssPath = path.resolve(__dirname, '../css/theme.css');
+            const themeCss = fs.readFileSync(themeCssPath, 'utf8');
+            expect(themeCss).toContain('[data-theme="albedo-umbra"]');
+            expect(themeCss).toContain('--color-bg: var(--albedo-base);');
+            expect(themeCss).toContain('--color-primary: var(--albedo-amethyst);');
+            expect(themeCss).toContain('--brand-null: var(--albedo-amethyst);');
         });
     });
 
@@ -105,13 +136,15 @@ describe('Accessibility & Meta Tags (Task 3.2)', () => {
             });
         });
 
-        test('theme toggle uses inline Sun/Moon SVGs with Light / Dark label instead of emoji', () => {
+        test('theme toggle uses inline Sun/Moon SVGs with flavor dropdown instead of emoji', () => {
             const toggle = doc.querySelector('#theme-toggle');
             expect(toggle).not.toBeNull();
-            expect(toggle.getAttribute('aria-label')).toBe('Light / Dark');
+            expect(toggle.getAttribute('aria-label')).toBe('Color theme');
+            expect(toggle.getAttribute('aria-haspopup')).toBe('true');
             expect(toggle.textContent).not.toContain('🌓');
             expect(toggle.querySelector('svg.icon-sun')).not.toBeNull();
             expect(toggle.querySelector('svg.icon-moon')).not.toBeNull();
+            expect(doc.querySelector('#theme-menu')).not.toBeNull();
         });
 
         test('navbar dropdown triggers have aria-haspopup and aria-expanded', () => {

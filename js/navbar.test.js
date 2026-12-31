@@ -36,7 +36,7 @@ describe('Navbar UI/UX Refresh', () => {
         expect(children.map(el => el.id)).toEqual([
             'terminal-dropdown',
             'sections-dropdown',
-            'theme-toggle',
+            'theme-dropdown',
             'settings-dropdown'
         ]);
     });

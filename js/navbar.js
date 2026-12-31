@@ -72,6 +72,9 @@ export function initNavbar() {
 
     document.addEventListener('settings-changed', () => {
         syncSettingsMenuUI();
+        if (Store.terminalMode === 'tui') {
+            renderMenu();
+        }
     });
 
     const dropdowns = document.querySelectorAll('.nav-dropdown');

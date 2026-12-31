@@ -1,4 +1,5 @@
 import { Store } from './store.js';
+import { cycleTheme, getThemeMeta } from './theme.js';
 
 export const settingsOptions = ['theme', 'crt', 'cursor', 'fontsize', 'return'];
 
@@ -47,7 +48,8 @@ export function renderMenu() {
     let html = `<div class="tui-container">
        <div class="tui-header">--- Settings ---</div>`;
     
-    const themeText = Store.currentTheme === 'mocha' ? 'Catppuccin Mocha' : 'Catppuccin Latte';
+    const activeMeta = getThemeMeta(Store.currentTheme);
+    const themeText = activeMeta ? `${activeMeta.familyLabel} ${activeMeta.label}` : Store.currentTheme;
     html += `<div class="tui-row ${currentMenuIndex === 0 ? 'active' : ''}" data-index="0">${currentMenuIndex === 0 ? '> ' : '  '}Theme: ${themeText}</div>`;
     
     const crtModes = {'off': 'Off', 'subtle': 'Subtle', 'hard': 'Hard'};
@@ -116,11 +118,7 @@ export function toggleSetting(index) {
         return;
     }
     if (opt === 'theme') {
-        const themes = ['mocha', 'latte'];
-        let idx = themes.indexOf(Store.currentTheme);
-        Store.currentTheme = themes[(idx + 1) % themes.length];
-        document.documentElement.setAttribute('data-theme', Store.currentTheme);
-        localStorage.setItem('theme', Store.currentTheme);
+        cycleTheme();
     } else if (opt === 'crt') {
         if (Store.crtMode === 'hard') Store.crtMode = 'off';
         else if (Store.crtMode === 'off') Store.crtMode = 'subtle';
