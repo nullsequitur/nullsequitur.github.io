@@ -1,22 +1,33 @@
+import { availableCommands, executeCommand, printMessageAndPrompt } from './commands.js';
+import * as fs from './filesystem.js';
+import { handleSettingsKeydown } from './settings-tui.js';
+import { Store } from './store.js';
+
+export function setTerminalMode(mode) {
+    Store.terminalMode = mode;
+}
+
 export function resetTerminal() {
     const termContent = document.getElementById('term-content');
     const terminalInput = document.getElementById('terminal-input');
     const terminalBody = document.getElementById('term-body');
     const termActive = document.getElementById('term-active');
+    const promptPath = document.getElementById('prompt-path');
     if (!termContent || !terminalInput) return;
 
     if (Store.terminalMode === 'tui') {
         Store.terminalMode = 'command';
         if (termActive) termActive.style.display = 'block';
     }
-    
-    // Clear terminal
-    import('./commands.js').then(({ executeCommand }) => {
-        termContent.innerHTML = '';
-        executeCommand('fetch', termContent);
-        setTimeout(() => terminalInput.focus(), 10);
-        if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
-    });
+
+    if (promptPath) {
+        promptPath.textContent = '~';
+    }
+
+    termContent.innerHTML = '';
+    executeCommand('fetch', termContent);
+    setTimeout(() => terminalInput.focus(), 10);
+    if (terminalBody) terminalBody.scrollTop = terminalBody.scrollHeight;
 }
 
 export function runTerminalCommand(cmd) {
@@ -50,47 +61,33 @@ export function runTerminalCommand(cmd) {
         setTimeout(() => terminalInput.focus(), 10);
     }
 }
-import { availableCommands, executeCommand, printMessageAndPrompt } from './commands.js';
-import * as fs from './filesystem.js';
-import { handleSettingsKeydown } from './settings-tui.js';
-import { Store } from './store.js';
 
-export function setTerminalMode(mode) {
-    Store.terminalMode = mode;
-}
+let activeDocKeydownHandler = null;
+let activeBodyClickHandler = null;
 
 export function initTerminal() {
     const terminalBlock = document.getElementById('terminal-block');
-    const terminalHeader = document.getElementById('terminal-header');
     const terminalBody = document.getElementById('term-body');
     const termContent = document.getElementById('term-content');
     const terminalInput = document.getElementById('terminal-input');
     const activeCmd = document.getElementById('active-cmd');
     const activeCursor = document.getElementById('active-cursor');
-    
     const promptPath = document.getElementById('prompt-path');
     const termActive = document.getElementById('term-active');
-    
-    let isTerminalOpen = true;
+
     let historyIndex = -1;
 
     function updatePromptPath() {
         const currentPath = fs.getCurrentDirectory();
         promptPath.textContent = (!currentPath || currentPath === '/') ? '~' : currentPath;
     }
-    
-    
-    
-    
-    
+
     terminalBody.addEventListener('click', () => {
         if (Store.terminalMode !== 'tui') {
             setTimeout(() => terminalInput.focus(), 10);
         }
     });
 
-    
-    
     terminalInput.addEventListener('focus', () => {
         if (terminalBlock) {
             terminalBlock.classList.add('is-focused');
@@ -101,7 +98,7 @@ export function initTerminal() {
             activeCursor.style.animation = 'cursor-blink 1s step-end infinite';
         }
     });
-    
+
     terminalInput.addEventListener('blur', () => {
         if (terminalBlock) {
             terminalBlock.classList.remove('is-focused');
@@ -117,17 +114,38 @@ export function initTerminal() {
         terminalBlock.classList.add('is-focused');
     }
 
-    document.addEventListener('keydown', (e) => {
+    if (activeDocKeydownHandler) {
+        document.removeEventListener('keydown', activeDocKeydownHandler);
+    }
+    activeDocKeydownHandler = (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.key === 'Escape' || e.key === 'Tab') return;
         const blogModal = document.getElementById('blog-modal');
         if (blogModal && !blogModal.hidden) return;
         if (terminalBlock && !terminalBlock.classList.contains('active')) return;
+
+        if (Store.terminalMode === 'tui') {
+            if (e.key === 'Escape' && document.querySelector('.nav-dropdown.open')) return;
+            handleSettingsKeydown(e, (savedHTML) => {
+                termContent.innerHTML = savedHTML;
+                if (termActive) termActive.style.display = 'block';
+                terminalBody.scrollTop = terminalBody.scrollHeight;
+                setTerminalMode('command');
+                setTimeout(() => terminalInput.focus(), 10);
+            });
+            return;
+        }
+
+        if (e.key === 'Escape' || e.key === 'Tab') return;
         if (document.activeElement && document.activeElement.closest('.navbar, .modal-backdrop')) return;
-        if (document.activeElement !== terminalInput) {
+        const activeEl = document.activeElement;
+        if (activeEl && (activeEl.tagName === 'A' || activeEl.tagName === 'BUTTON' || (activeEl.tagName === 'INPUT' && activeEl !== terminalInput))) {
+            return;
+        }
+        if (activeEl !== terminalInput) {
             setTimeout(() => terminalInput.focus(), 10);
         }
-    });
+    };
+    document.addEventListener('keydown', activeDocKeydownHandler);
 
     terminalInput.addEventListener('input', () => {
         activeCmd.textContent = terminalInput.value;
@@ -135,14 +153,6 @@ export function initTerminal() {
 
     terminalInput.addEventListener('keydown', (e) => {
         if (Store.terminalMode === 'tui') {
-            e.preventDefault();
-            handleSettingsKeydown(e, (savedHTML) => {
-                termContent.innerHTML = savedHTML;
-                termActive.style.display = 'block';
-                terminalBody.scrollTop = terminalBody.scrollHeight;
-                setTerminalMode('command');
-                setTimeout(() => terminalInput.focus(), 10);
-            });
             return;
         }
 
@@ -165,7 +175,7 @@ export function initTerminal() {
         if (e.key === 'Tab') {
             e.preventDefault();
             const currentInput = terminalInput.value;
-            
+
             if (currentInput === '') {
                 const availableCommandsStr = availableCommands.sort().join('  ');
                 printMessageAndPrompt(availableCommandsStr, currentInput, termContent);
@@ -174,7 +184,7 @@ export function initTerminal() {
             }
 
             const parts = currentInput.split(' ');
-            
+
             if (parts.length === 1) {
                 const matches = availableCommands.filter(c => c.startsWith(parts[0].toLowerCase()));
                 if (matches.length === 1) {
@@ -229,14 +239,18 @@ export function initTerminal() {
         }
     });
 
-    document.body.addEventListener('click', (e) => {
+    if (activeBodyClickHandler) {
+        document.body.removeEventListener('click', activeBodyClickHandler);
+    }
+    activeBodyClickHandler = (e) => {
         if (e.target.classList.contains('clickable-cmd')) {
             const cmd = e.target.getAttribute('data-cmd');
             executeCommand(cmd, termContent);
             updatePromptPath();
         }
-    });
-    
+    };
+    document.body.addEventListener('click', activeBodyClickHandler);
+
     updatePromptPath();
 
     // Boot Sequence
@@ -264,7 +278,7 @@ export function initTerminal() {
             }, 500);
         }
     }
-    
+
     // Start boot sequence slightly after load or immediately
     setTimeout(typeBootChar, 1000);
 }

@@ -3,14 +3,15 @@
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { initTerminal } from './terminal.js';
+import { initTerminal, resetTerminal } from './terminal.js';
+import { initSettings } from './settings-tui.js';
 import { Store } from './store.js';
 
 describe('Terminal Module', () => {
     beforeEach(() => {
         Store.reset();
         document.body.innerHTML = `
-            <div id="terminal-block">
+            <div id="terminal-block" class="terminal-block active">
                 <div id="terminal-header"></div>
                 <div id="term-body">
                     <input type="text" id="terminal-input">
@@ -30,6 +31,38 @@ describe('Terminal Module', () => {
         initTerminal();
         const promptPath = document.getElementById('prompt-path');
         expect(promptPath.textContent).toBe('~');
+    });
+
+    test('resetTerminal restores prompt path to ~ and exits TUI mode', () => {
+        const promptPath = document.getElementById('prompt-path');
+        const termActive = document.getElementById('term-active');
+        promptPath.textContent = '~/ai_ml';
+        Store.terminalMode = 'tui';
+        termActive.style.display = 'none';
+
+        resetTerminal();
+
+        expect(promptPath.textContent).toBe('~');
+        expect(Store.terminalMode).toBe('command');
+        expect(termActive.style.display).toBe('block');
+    });
+
+    test('document keydown routes directly to Settings TUI even when terminal-input is blurred', () => {
+        initTerminal();
+        const termContent = document.getElementById('term-content');
+        const terminalInput = document.getElementById('terminal-input');
+        terminalInput.blur();
+
+        Store.terminalMode = 'tui';
+        initSettings(termContent, '<div>Saved</div>');
+        expect(termContent.querySelector('.tui-row.active').textContent).toContain('Theme');
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+        expect(termContent.querySelector('.tui-row.active').textContent).toContain('CRT Scanlines');
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true }));
+        expect(Store.terminalMode).toBe('command');
+        expect(termContent.innerHTML).toBe('<div>Saved</div>');
     });
 
     test('focus and blur on terminalInput update activeCursor and toggle .is-focused on terminal-block', () => {

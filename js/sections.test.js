@@ -45,4 +45,10 @@ describe('Sections Navigation', () => {
         expect(document.getElementById('terminal-block').classList.contains('active')).toBe(false);
         expect(document.getElementById('ai_ml-section').classList.contains('active')).toBe(true);
     });
+
+    test('navigateTo strips trailing slash from tab-completed directory path', () => {
+        navigateTo('ai_ml/');
+        expect(document.getElementById('terminal-block').classList.contains('active')).toBe(false);
+        expect(document.getElementById('ai_ml-section').classList.contains('active')).toBe(true);
+    });
 });

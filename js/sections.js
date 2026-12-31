@@ -36,7 +36,7 @@ export function navigateTo(path) {
     if (isRoot) {
         if (terminalBlock) terminalBlock.classList.add('active');
     } else {
-        const sectionName = targetPath.replace(/^~\/?|^\//, '');
+        const sectionName = targetPath.replace(/^~\/?|^\//, '').replace(/\/+$/, '');
         const targetSection = document.getElementById(sectionName + '-section');
         if (targetSection) {
             targetSection.classList.add('active');
@@ -49,7 +49,7 @@ export function navigateTo(path) {
 
 export function initSections() {
     document.addEventListener('click', (e) => {
-        const link = e.target.closest('nav a, .logo a, .skip-link');
+        const link = e.target.closest('nav a, a.btn, .logo a, .skip-link');
         if (!link) return;
         
         const href = link.getAttribute('href');
